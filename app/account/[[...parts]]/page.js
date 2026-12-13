@@ -130,8 +130,8 @@ export default async function AccountPage({ params, searchParams }) {
   if (error || !profile) throw new Error('Personal profile unavailable')
   const name = `${profile.first_name} ${profile.last_name}`
   const initials = Array.from(profile.first_name)[0] + Array.from(profile.last_name)[0]
-  return <AccountShell firstName={profile.first_name} headline={profile.headline} email={user.email} {...{ name, initials }}>
-    <AccountHeading section={section} firstName={profile.first_name} />
+  return <AccountShell firstName={profile.first_name} headline={profile.headline} email={user.email} {...{ name, initials }}
+    heading={<AccountHeading section={section} firstName={profile.first_name} />}>
     {section === 'overview' && <>
       <Overview {...{ profile, name, initials }} />
       <div className="overview-profile"><Profile profile={profile} /></div>

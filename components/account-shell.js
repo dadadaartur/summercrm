@@ -91,7 +91,7 @@ function AccountSearch({ open, setOpen }) {
   </div>
 }
 
-export default function AccountShell({ firstName, name, headline, email, initials, children }) {
+export default function AccountShell({ firstName, name, headline, email, initials, heading, children }) {
   const active = usePathname().split('/')[2] || 'overview'
   const [collapsed, setCollapsed] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -141,7 +141,10 @@ export default function AccountShell({ firstName, name, headline, email, initial
           </form>
         </div>
       </header>
-      <main className="content">{children}</main>
+      <main className="content" key={active}>
+        {heading}
+        <div className="page-stage">{children}</div>
+      </main>
     </div>
   </div>
 }

@@ -17,13 +17,14 @@
 @layer base {
   * { box-sizing: border-box; }
   html { line-height: 1.5; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; background: var(--paper); }
-  body { margin: 0; font-family: "Onest", sans-serif; color: var(--ink); background: var(--paper); }
+  body { margin: 0; font-family: "Onest", sans-serif; color: var(--ink); background: var(--paper); caret-color: transparent; }
   button, input, textarea { font: inherit; }
   a { color: inherit; text-decoration: none; }
   button { cursor: pointer; }
   button:disabled { cursor: wait; }
   h1, h2, h3, p { margin: 0; }
   svg { display: block; }
+  :where(input, textarea, [contenteditable]):read-write { caret-color: var(--indigo); }
   :where(a, button, input, select, textarea, summary, [role="button"], [role="tab"]):focus-visible { outline: 2px solid #6b6fe5; outline-offset: 3px; }
 }
 
@@ -169,5 +170,142 @@
 @keyframes drawer-in{from{transform:translateX(-100%)}to{transform:translateX(0)}}
 
 @media (prefers-reduced-motion: reduce) {
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+
+/* Refined motion and spectral accent layer */
+.page-stage { position: relative; }
+.content { animation: content-reveal .36s ease-out both; }
+.page-heading h1 { position: relative; }
+.page-heading h1::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -11px;
+  width: 28px;
+  height: 3px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #5d60cc, #b56d98, #65a18e);
+  transform-origin: left;
+  animation: accent-grow .7s .12s cubic-bezier(.2,.8,.2,1) both;
+}
+.page-heading p { margin-top: 18px; }
+
+.dashboard-grid > *,
+.detail-grid > *,
+.detail-single > *,
+.settings-grid > * {
+  animation: card-rise .52s cubic-bezier(.18,.84,.24,1) backwards;
+}
+.dashboard-grid > :nth-child(1),
+.detail-grid > :nth-child(1),
+.detail-single > :nth-child(1),
+.settings-grid > :nth-child(1) { animation-delay: .03s; }
+.dashboard-grid > :nth-child(2),
+.detail-grid > :nth-child(2),
+.detail-single > :nth-child(2),
+.settings-grid > :nth-child(2) { animation-delay: .09s; }
+.dashboard-grid > :nth-child(3),
+.detail-single > :nth-child(3) { animation-delay: .15s; }
+.dashboard-grid > :nth-child(4) { animation-delay: .2s; }
+.dashboard-grid > :nth-child(5) { animation-delay: .25s; }
+.dashboard-grid > :nth-child(6) { animation-delay: .3s; }
+
+.surface { transition: transform .28s cubic-bezier(.2,.8,.2,1), box-shadow .28s, border-color .28s; }
+.surface:hover { border-color: #dedef0; }
+.primary-button:active { transform: translateY(0) scale(.985); }
+.main-nav a.active svg,
+.nav-section a.active svg,
+.sidebar-foot > a.active svg,
+.mobile-drawer > a.active svg {
+  filter: drop-shadow(0 3px 6px rgba(88,88,203,.22));
+  animation: icon-settle .42s cubic-bezier(.2,.9,.25,1);
+}
+
+.login-visual .brand-mark { filter: drop-shadow(0 0 12px rgba(170,168,255,.24)); }
+.orbit-glow {
+  background: conic-gradient(from 20deg, rgba(117,110,222,.24), rgba(76,152,145,.14), rgba(185,103,151,.17), rgba(117,110,222,.24));
+  animation: spectral-breathe 8s ease-in-out infinite;
+}
+
+.profile-sheen::after {
+  content: "";
+  position: absolute;
+  width: 190px;
+  height: 1px;
+  right: 62px;
+  top: 80px;
+  background: linear-gradient(90deg, transparent, rgba(168,169,241,.7), transparent);
+  transform: rotate(-24deg);
+  animation: sheen-pass 7s ease-in-out infinite;
+}
+
+.dna-card {
+  position: relative;
+  background: radial-gradient(circle at 82% 10%, rgba(103,104,205,.06), transparent 34%), #fff;
+}
+.dna-card::before {
+  content: "";
+  position: absolute;
+  width: 100px;
+  height: 100px;
+  right: -42px;
+  top: -48px;
+  border-radius: 50%;
+  background: conic-gradient(from 45deg, rgba(94,96,217,.18), rgba(186,106,154,.1), rgba(79,156,134,.13), rgba(94,96,217,.18));
+  filter: blur(18px);
+  pointer-events: none;
+}
+.dna-node.active circle:first-of-type { animation: dna-ripple 2.5s ease-out infinite; }
+.dna-stat { transition: transform .3s cubic-bezier(.2,.8,.2,1), border-color .3s; }
+.dna-visual:hover .dna-stat { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 25%, #e8e8ef); }
+.award-seal { transition: transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; }
+.award-item:hover .award-seal { transform: rotate(-8deg) scale(1.06); box-shadow: 0 7px 16px rgba(69,71,112,.12); }
+.company-logo { transition: transform .3s cubic-bezier(.2,.8,.2,1), box-shadow .3s; box-shadow: 0 7px 18px rgba(55,64,96,.16); }
+.company-card:hover .company-logo { transform: rotate(-5deg) scale(1.04); box-shadow: 0 10px 22px rgba(55,64,96,.23); }
+.karma-card:hover .karma-orb,
+.karma-hero:hover .karma-orb { animation: karma-turn 1s cubic-bezier(.2,.8,.2,1); }
+.icon-button svg,
+.text-button svg,
+.company-card > svg,
+.karma-card > svg { transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.icon-button:hover svg { transform: translateX(2px); }
+.text-button:hover svg,
+.company-card:hover > svg,
+.karma-card:hover > svg { transform: translateX(4px); }
+
+@keyframes content-reveal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes card-rise {
+  from { opacity: 0; transform: translateY(12px) scale(.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes accent-grow {
+  from { opacity: 0; transform: scaleX(0); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+@keyframes icon-settle {
+  0% { transform: scale(.72) rotate(-9deg); }
+  65% { transform: scale(1.08) rotate(3deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes spectral-breathe {
+  0%,100% { opacity: .7; transform: scale(.92) rotate(0); }
+  50% { opacity: 1; transform: scale(1.08) rotate(14deg); }
+}
+@keyframes sheen-pass {
+  0%,30% { opacity: 0; transform: translateX(-100px) rotate(-24deg); }
+  48% { opacity: .8; }
+  65%,100% { opacity: 0; transform: translateX(260px) rotate(-24deg); }
+}
+@keyframes dna-ripple {
+  0% { stroke-width: 0; opacity: .7; }
+  70%,100% { stroke-width: 8; opacity: 0; }
+}
+@keyframes karma-turn {
+  0% { transform: rotate(0) scale(1); }
+  50% { transform: rotate(12deg) scale(1.07); }
+  100% { transform: rotate(0) scale(1); }
 }
