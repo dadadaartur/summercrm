@@ -3,6 +3,11 @@ import { notFound, redirect } from 'next/navigation'
 import { requireAccount } from '../../../lib/account'
 import { documents } from '../../../lib/documents.mjs'
 import ActionForm from '../../../components/action-form'
+import AuthShell from '../../../components/auth-shell'
+import AccountShell from '../../../components/account-shell'
+import { AccountDetail, AccountHeading, Overview, ProfileCard } from '../../../components/account-dashboard'
+import { sections } from '../../../components/account-sections'
+import { Icon } from '../../../components/make-brand'
 import StableField from '../../../components/stable-field'
 import ProfileAvatar from '../../../components/profile-avatar'
 import { acceptDocuments, changePassword, confirmEmailChange, requestEmailChange, saveProfile, signOut } from '../actions'
@@ -11,19 +16,10 @@ import { authConfig } from '../../../lib/supabase/config.mjs'
 
 export const dynamic = 'force-dynamic'
 
-const sections = {
-  profile: { label: 'Мой профиль', href: '/account' },
-  settings: { label: 'Настройки аккаунта', href: '/account/settings' },
-  security: { label: 'Безопасность', href: '/account/security' },
-  privacy: { label: 'Конфиденциальность', href: '/account/privacy' },
-}
-
 function Agreements() {
-  return <main className="shell form-shell">
-    <section className="panel">
-      <h1>Условия личного аккаунта</h1>
-      <p className="muted">Перед созданием профиля ознакомьтесь с условиями и отдельно подтвердите согласие.</p>
-      <ActionForm action={acceptDocuments} label="Создать профиль">
+  return <AuthShell title="Условия личного аккаунта" eyebrow="ЛИЧНЫЙ АККАУНТ"
+    description="Перед созданием профиля ознакомьтесь с условиями и отдельно подтвердите согласие.">
+      <ActionForm action={acceptDocuments} label="Создать профиль" submitIcon={<Icon name="arrow" size={17} />}>
         {Object.entries(documents).map(([id, doc]) => <div key={id} className="agreement">
           <details>
             <summary>{doc.title} · {doc.version}</summary>
@@ -35,8 +31,7 @@ function Agreements() {
         </div>)}
       </ActionForm>
       <form className="auth-links" action={signOut}><button className="text-button">Выйти</button></form>
-    </section>
-  </main>
+  </AuthShell>
 }
 
 function Profile({ profile }) {
@@ -58,7 +53,7 @@ function Profile({ profile }) {
 
 function AccountSettings({ user, notice }) {
   const canChangeEmail = authConfig()?.local || pilotMailRecipients().has(user.email)
-  return <section className="panel">
+  return <div className="settings-grid"><section className="panel surface settings-card">
     <h2>Учётная запись</h2>
     <dl className="list">
       <div><dt>Электронная почта</dt><dd>{user.email}</dd></div>
@@ -80,8 +75,13 @@ function AccountSettings({ user, notice }) {
         <label>Код из письма<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" maxLength={8} required /></label>
       </ActionForm>}
     </>}
-    <Link href="/account/security">Изменить пароль</Link>
   </section>
+    <article className="surface security-card">
+      <Icon name="shield" /><h2>Безопасность</h2><p>Управление паролем личного аккаунта.</p>
+      <Link className="secondary-button" href="/account/security">Изменить пароль</Link>
+      <Link className="secondary-button" href="/account/privacy">Конфиденциальность</Link>
+    </article>
+  </div>
 }
 
 function Security() {
@@ -118,7 +118,7 @@ function Privacy({ acceptances }) {
 
 export default async function AccountPage({ params, searchParams }) {
   const { parts = [] } = await params
-  const section = parts[0] || 'profile'
+  const section = parts[0] || 'overview'
   if (parts.length > 1 || (section !== 'agreements' && !Object.hasOwn(sections, section))) notFound()
   const { client, user, acceptances, ready } = await requireAccount({ onboarding: section === 'agreements' })
   if (section === 'agreements') {
@@ -128,23 +128,21 @@ export default async function AccountPage({ params, searchParams }) {
   const { data: profile, error } = await client.from('personal_profiles')
     .select('first_name, last_name, headline, bio').eq('user_id', user.id).single()
   if (error || !profile) throw new Error('Personal profile unavailable')
-  return <main className="shell account">
-    <header className="account-heading">
-      <div><p className="muted compact">Личный кабинет</p><h1>{profile.first_name} {profile.last_name}</h1></div>
-      <form action={signOut}><button className="button secondary">Выйти</button></form>
-    </header>
-    <div className="account-grid">
-      <nav className="account-nav" aria-label="Разделы личного кабинета">
-        {Object.entries(sections).map(([id, tab]) => <Link key={id} href={tab.href}
-          aria-current={section === id ? 'page' : undefined}>{tab.label}</Link>)}
-      </nav>
-      <div className="account-main">
-        <h2 className="section-title">{sections[section].label}</h2>
-        {section === 'profile' && <Profile profile={profile} />}
-        {section === 'settings' && <AccountSettings user={user} notice={(await searchParams).notice} />}
-        {section === 'security' && <Security />}
-        {section === 'privacy' && <Privacy acceptances={acceptances} />}
-      </div>
-    </div>
-  </main>
+  const name = `${profile.first_name} ${profile.last_name}`
+  const initials = Array.from(profile.first_name)[0] + Array.from(profile.last_name)[0]
+  return <AccountShell firstName={profile.first_name} headline={profile.headline} email={user.email} {...{ name, initials }}>
+    <AccountHeading section={section} firstName={profile.first_name} />
+    {section === 'overview' && <>
+      <Overview {...{ profile, name, initials }} />
+      <div className="overview-profile"><Profile profile={profile} /></div>
+    </>}
+    {section === 'profile' && <div className="detail-single">
+      <ProfileCard {...{ profile, name, initials }} />
+      <Profile profile={profile} />
+    </div>}
+    {section === 'settings' && <AccountSettings user={user} notice={(await searchParams).notice} />}
+    {section === 'security' && <Security />}
+    {section === 'privacy' && <Privacy acceptances={acceptances} />}
+    <AccountDetail section={section} />
+  </AccountShell>
 }

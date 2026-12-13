@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import './figma-make.css'
 import './styles.css'
 
 export const metadata = {
@@ -7,10 +7,5 @@ export const metadata = {
 }
 
 export default function RootLayout({ children }) {
-  return <html lang="ru"><body>
-    <header className="shell site-header">
-      <Link href="/" className="wordmark"><span>HR</span> ДНК</Link>
-    </header>
-    {children}
-  </body></html>
+  return <html lang="ru"><body>{children}</body></html>
 }

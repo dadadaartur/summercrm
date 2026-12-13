@@ -3,7 +3,7 @@
 import { useActionState, useEffect, useRef } from 'react'
 import Script from 'next/script'
 
-export default function ActionForm({ action, children, label, siteKey, secondary = false, className = '' }) {
+export default function ActionForm({ action, children, label, siteKey, secondary = false, className = '', submitIcon }) {
   const [state, dispatch, pending] = useActionState(action, null)
   const widget = useRef(null)
   const container = useRef(null)
@@ -28,8 +28,8 @@ export default function ActionForm({ action, children, label, siteKey, secondary
     </>}
     {state?.error && <p className="feedback error" role="alert">{state.error}</p>}
     {state?.message && <p className="feedback success" role="status">{state.message}</p>}
-    <button className={secondary ? 'button secondary' : 'button'} disabled={pending}>
-      {pending ? 'Выполняется…' : label}
+    <button className={submitIcon ? 'primary-button' : secondary ? 'button secondary' : 'button'} disabled={pending}>
+      <span>{pending ? 'Выполняется…' : label}</span>{submitIcon}
     </button>
   </form>
 }
