@@ -1,0 +1,35 @@
+project_id = "hrdnk-local"
+
+[api]
+port = 54321
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "http://localhost:3000"
+enable_signup = true
+enable_anonymous_sign_ins = false
+jwt_expiry = 900
+minimum_password_length = 12
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+require_current_password = true
+otp_length = 8
+otp_expiry = 600
+max_frequency = "1m"
+
+[auth.email.template.confirmation]
+subject = "Подтвердите почту в HR ДНК"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Код восстановления HR ДНК"
+content_path = "./supabase/templates/recovery.html"
+
+[local_smtp]
+enabled = true
+port = 54324
