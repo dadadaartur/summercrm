@@ -7,6 +7,15 @@ import { emailCode, emailField, field, profileFields, strongPassword } from '../
 const unavailable = { error: 'Регистрация и вход пока недоступны.' }
 const checkEmail = { message: 'Если для адреса доступно подтверждение, код придёт на почту.' }
 const captcha = form => field(form, 'cf-turnstile-response') || undefined
+function deliveryProblem(error) {
+  if (!error) return null
+  if (error.code === 'email_address_not_authorized' || error.code === 'email_address_invalid' ||
+      error.code === 'email_provider_disabled' || error.status >= 500) {
+    return { error: 'Почтовый сервис не принимает тестовый адрес. Для доставки нужен настроенный тестовый SMTP.' }
+  }
+  if (error.status === 429) return { error: 'Достигнут лимит запросов. Повторите позже.' }
+  return null
+}
 
 export async function register(_, form) {
   const client = await authClient()
@@ -17,11 +26,18 @@ export async function register(_, form) {
   if (!profile || !email || !strongPassword(password)) {
     return { error: 'Проверьте имя, фамилию и адрес. Длина пароля от 12 символов, не более 72 байт.' }
   }
-  await client.auth.signUp({
+  const { data, error } = await client.auth.signUp({
     email,
     password,
     options: { data: { first_name: profile.first_name, last_name: profile.last_name }, captchaToken: captcha(form) },
   })
+  const blocked = deliveryProblem(error)
+  if (blocked) return blocked
+  if (data.session) {
+    await client.auth.signOut({ scope: 'local' })
+    await clearSessionCookies()
+    return { error: 'Подтверждение почты должно быть включено в Supabase Auth.' }
+  }
   // Keep the response identical for an existing and a new address.
   redirect('/auth/confirm')
 }
@@ -44,8 +60,8 @@ export async function resendEmail(_, form) {
   if (!client) return unavailable
   const email = emailField(form)
   if (!email) return { error: 'Проверьте адрес электронной почты.' }
-  await client.auth.resend({ email, type: 'signup', options: { captchaToken: captcha(form) } })
-  return checkEmail
+  const { error } = await client.auth.resend({ email, type: 'signup', options: { captchaToken: captcha(form) } })
+  return deliveryProblem(error) || checkEmail
 }
 
 export async function signIn(_, form) {
@@ -71,7 +87,9 @@ export async function requestRecovery(_, form) {
   if (!client) return unavailable
   const email = emailField(form)
   if (!email) return { error: 'Проверьте адрес электронной почты.' }
-  await client.auth.resetPasswordForEmail(email, { captchaToken: captcha(form) })
+  const { error } = await client.auth.resetPasswordForEmail(email, { captchaToken: captcha(form) })
+  const blocked = deliveryProblem(error)
+  if (blocked) return blocked
   redirect('/auth/reset')
 }
 

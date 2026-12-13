@@ -1,8 +1,10 @@
 import Link from 'next/link'
+import { cookies } from 'next/headers'
 import { notFound } from 'next/navigation'
 import ActionForm from '../../../components/action-form'
 import StableField from '../../../components/stable-field'
 import { authConfig } from '../../../lib/supabase/config.mjs'
+import { pilotAllowed } from '../../../lib/pilot.mjs'
 import { confirmEmail, register, requestRecovery, resendEmail, resetPassword, signIn } from '../actions'
 
 export const dynamic = 'force-dynamic'
@@ -38,15 +40,16 @@ export default async function AuthPage({ params, searchParams }) {
   if (!Object.hasOwn(screens, screen)) notFound()
   const page = screens[screen]
   const config = authConfig()
-  if (!config) return <main className="shell form-shell"><section className="panel">
-    <h1>Доступ пока закрыт</h1><p>Регистрация и вход ещё не открыты.</p>
-    <Link href="/">На главную</Link>
+  if (!pilotAllowed(config, await cookies())) return <main className="shell form-shell"><section className="panel">
+    <h1>Тестовый доступ</h1><p>Для входа в пилот нужен код доступа.</p>
+    <Link href={config ? '/pilot' : '/'}>{config ? 'Ввести код доступа' : 'На главную'}</Link>
   </section></main>
   const { notice } = await searchParams
   return <main className="shell form-shell">
     <section className="panel">
       <h1>{page.title}</h1>
       {page.description && <p className="muted">{page.description}</p>}
+      <p className="compact muted">Тестовый режим. Только вымышленные адреса @example.test.</p>
       {screen === 'sign-in' && notice === 'reset' && <p className="feedback success" role="status">Пароль обновлён. Войдите снова.</p>}
       {screen === 'sign-in' && notice === 'session' && <p className="feedback error" role="status">Вход в этом браузере завершён. Закрытие остальных сессий подтвердить не удалось.</p>}
       <ActionForm action={page.action} label={page.label} siteKey={page.captcha ? config.siteKey : undefined}>

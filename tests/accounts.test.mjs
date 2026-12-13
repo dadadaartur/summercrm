@@ -4,7 +4,8 @@ import { test } from 'node:test'
 import { PGlite } from '@electric-sql/pglite'
 import { currentDocumentsAccepted, documents } from '../lib/documents.mjs'
 import { emailCode, emailField, profileFields, strongPassword } from '../lib/forms.mjs'
-import { authConfig } from '../lib/supabase/config.mjs'
+import { authConfig, databaseConfig } from '../lib/supabase/config.mjs'
+import { pilotAllowed, pilotToken } from '../lib/pilot.mjs'
 
 const userA = '00000000-0000-4000-8000-000000000001'
 const userB = '00000000-0000-4000-8000-000000000002'
@@ -25,6 +26,19 @@ test('only explicit test environments can enable auth and topai is blocked', () 
     ...env, HRDNK_SUPABASE_URL: 'https://squlluvygxhlusosxxhr.supabase.co',
     HRDNK_SUPABASE_PROJECT_REF: 'squlluvygxhlusosxxhr',
   }), null)
+  const hosted = { ...env, VERCEL_ENV: 'production',
+    HRDNK_SUPABASE_URL: 'https://fictional.supabase.co', HRDNK_SUPABASE_PROJECT_REF: 'fictional' }
+  assert.ok(databaseConfig(hosted))
+  assert.equal(authConfig(hosted), null)
+  const gated = authConfig({ ...hosted, HRDNK_PILOT_ACCESS_KEY: 'test-key-only-used-in-fixtures-12345' })
+  const time = Date.parse('2026-12-13T10:00:00Z')
+  const cookie = (value) => ({ get: () => value && ({value}) })
+  assert.equal(pilotAllowed(gated, cookie(null), time), false)
+  assert.equal(pilotToken(gated, 'wrong-key', time), null)
+  const token = pilotToken(gated, gated.pilotKey, time)
+  assert.equal(pilotAllowed(gated, cookie(token), time), true)
+  assert.equal(pilotAllowed(gated, cookie(token + 'x'), time), false)
+  assert.equal(pilotAllowed(gated, cookie(token), time + 13 * 3600000), false)
 })
 
 test('input handling normalizes names and email and bounds password bytes', () => {
@@ -35,6 +49,8 @@ test('input handling normalizes names and email and bounds password bytes', () =
   form.set('code', ' 00426700 ')
   assert.deepEqual(profileFields(form), { first_name: 'Лада', last_name: 'Тестова', headline: '', bio: '' })
   assert.equal(emailField(form), 'person@example.test')
+  form.set('email', 'person@example.invalid')
+  assert.equal(emailField(form), null)
   assert.equal(emailCode(form), '00426700')
   assert.equal(strongPassword('Ф'.repeat(37)), false)
   assert.equal(strongPassword('ф'.repeat(12)), true)
@@ -58,7 +74,8 @@ test('SQL migration keeps consent, profile and photos private and immutable wher
     create role authenticated;
     create schema auth;
     create schema storage;
-    create table auth.users(id uuid primary key, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
+    create table auth.users(id uuid primary key, email_confirmed_at timestamptz, raw_user_meta_data jsonb,
+      email text, is_anonymous boolean not null default false);
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
     $$;
@@ -69,10 +86,13 @@ test('SQL migration keeps consent, profile and photos private and immutable wher
     grant select,insert,update on storage.objects to authenticated;
   `)
   await db.exec(await readFile(new URL('../supabase/migrations/20261213090000_personal_accounts.sql', import.meta.url), 'utf8'))
+  await db.exec(await readFile(new URL('../supabase/migrations/20261213100000_fictional_pilot.sql', import.meta.url), 'utf8'))
+  await assert.rejects(db.query('insert into auth.users(id,email) values ($1,$2)', [userA, 'fixture@example.invalid']), { code: '23514' })
   for (const [id, verified, name] of [[userA, true, 'Лада'], [userB, true, 'Клим'], [pending, false, 'Мира']]) {
-    await db.query('insert into auth.users values ($1,$2,$3)', [
+    await db.query('insert into auth.users(id,email_confirmed_at,raw_user_meta_data,email) values ($1,$2,$3,$4)', [
       id, verified ? '2026-12-13T10:00:00Z' : null,
       JSON.stringify({ first_name: name, last_name: 'Тест', role: 'owner' }),
+      id + '@example.test',
     ])
   }
   const actor = async (id, role = 'authenticated') => {
@@ -82,6 +102,7 @@ test('SQL migration keeps consent, profile and photos private and immutable wher
   }
   const accept = (v = version) => db.query('select public.accept_account_documents($1,$2)', [v, consent])
   await actor(null, 'anon')
+  assert.equal((await db.query('select public.hrdnk_database_ready() as ready')).rows[0].ready, true)
   await assert.rejects(accept(), { code: '42501' })
   await assert.rejects(db.query('select * from public.personal_profiles'), { code: '42501' })
   await actor(pending)
