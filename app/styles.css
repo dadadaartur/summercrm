@@ -82,8 +82,9 @@ details p { color: var(--muted); margin: .5rem 0 0; }
 @media (max-width: 740px) {
   .account-grid, .profile-grid { grid-template-columns: 1fr; }
   .account-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .account-nav a { font-size: .9rem; }
+  .account-nav a { font-size: .875rem; padding-inline: .5rem; }
   .landing { grid-template-columns: 1fr; min-height: 0; }
   .landing-art { min-height: 110px; }
 }
+@media (max-width: 380px) { .account-nav { grid-template-columns: 1fr; } }
 @media (max-width: 350px) { .field-pair { grid-template-columns: 1fr; } }
