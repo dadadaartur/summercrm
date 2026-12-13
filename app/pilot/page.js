@@ -9,7 +9,7 @@ export default function Pilot() {
   const config = authConfig()
   return <main className="shell form-shell"><section className="panel">
     <h1>Тестовый доступ</h1>
-    <p className="muted">Используйте вымышленные имена, фотографии и адреса вида name@example.test.</p>
+    <p className="muted">Используйте вымышленные имена, фотографии и адреса, выделенные для пилота.</p>
     {config && <ActionForm action={enterPilot} label="Открыть пилот">
       <label>Код доступа<input name="pilot_key" type="password" autoComplete="off" maxLength={128} required /></label>
     </ActionForm>}

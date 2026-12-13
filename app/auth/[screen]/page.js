@@ -49,7 +49,7 @@ export default async function AuthPage({ params, searchParams }) {
     <section className="panel">
       <h1>{page.title}</h1>
       {page.description && <p className="muted">{page.description}</p>}
-      <p className="compact muted">Тестовый режим. Только вымышленные адреса @example.test.</p>
+      <p className="compact muted">Тестовый режим. Используйте адрес, выделенный для пилота.</p>
       {screen === 'sign-in' && notice === 'reset' && <p className="feedback success" role="status">Пароль обновлён. Войдите снова.</p>}
       {screen === 'sign-in' && notice === 'session' && <p className="feedback error" role="status">Вход в этом браузере завершён. Закрытие остальных сессий подтвердить не удалось.</p>}
       <ActionForm action={page.action} label={page.label} siteKey={page.captcha ? config.siteKey : undefined}>

@@ -75,7 +75,7 @@ test('SQL migration keeps consent, profile and photos private and immutable wher
     create schema auth;
     create schema storage;
     create table auth.users(id uuid primary key, email_confirmed_at timestamptz, raw_user_meta_data jsonb,
-      email text, is_anonymous boolean not null default false);
+      email text, email_change text, is_anonymous boolean not null default false);
     create function auth.uid() returns uuid language sql stable as $$
       select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
     $$;
@@ -87,6 +87,7 @@ test('SQL migration keeps consent, profile and photos private and immutable wher
   `)
   await db.exec(await readFile(new URL('../supabase/migrations/20261213090000_personal_accounts.sql', import.meta.url), 'utf8'))
   await db.exec(await readFile(new URL('../supabase/migrations/20261213100000_fictional_pilot.sql', import.meta.url), 'utf8'))
+  await db.exec(await readFile(new URL('../supabase/migrations/20261213125908_pilot_email_recipients.sql', import.meta.url), 'utf8'))
   await assert.rejects(db.query('insert into auth.users(id,email) values ($1,$2)', [userA, 'fixture@example.invalid']), { code: '23514' })
   for (const [id, verified, name] of [[userA, true, 'Лада'], [userB, true, 'Клим'], [pending, false, 'Мира']]) {
     await db.query('insert into auth.users(id,email_confirmed_at,raw_user_meta_data,email) values ($1,$2,$3,$4)', [
@@ -95,6 +96,11 @@ test('SQL migration keeps consent, profile and photos private and immutable wher
       id + '@example.test',
     ])
   }
+  await assert.rejects(db.query('update auth.users set email_change=$1 where id=$2', ['fixture@pilot.example.invalid', userA]), { code: '23514' })
+  await db.query('insert into hrdnk_private.pilot_mail_recipients(email) values ($1)', ['fixture@pilot.example.invalid'])
+  await db.query('update auth.users set email_change=$1 where id=$2', ['fixture@pilot.example.invalid', userA])
+  await db.query('update auth.users set email=email_change, email_change=null where id=$1', [userA])
+  await assert.rejects(db.query('update auth.users set email=$1 where id=$2', ['other@pilot.example.invalid', userA]), { code: '23514' })
   const actor = async (id, role = 'authenticated') => {
     await db.exec('reset role')
     await db.query("select set_config('request.jwt.claim.sub',$1,false)", [id ?? ''])
@@ -108,6 +114,7 @@ test('SQL migration keeps consent, profile and photos private and immutable wher
   await actor(pending)
   await assert.rejects(accept(), { code: '42501' })
   await actor(userA)
+  await assert.rejects(db.query('select * from hrdnk_private.pilot_mail_recipients'), { code: '42501' })
   await assert.rejects(accept('other-version'), { code: '22023' })
   await accept()
   const historyA = (await db.query('select document,accepted_at from public.account_acceptances order by document')).rows

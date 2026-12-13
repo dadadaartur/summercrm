@@ -1,4 +1,14 @@
-<h1>Подтверждение почты</h1>
-<p>Введите код в форме подтверждения адреса HR ДНК.</p>
-<p><strong>{{ .Token }}</strong></p>
-<p>Если вы не регистрировались, проигнорируйте письмо.</p>
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Подтвердите почту в HR ДНК</title></head>
+<body style="margin:0;background:#f2f5fc;color:#182440;font-family:Arial,sans-serif">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f2f5fc"><tr><td align="center" style="padding:28px 14px">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;background:#fff;border:1px solid #d5def2;border-radius:20px"><tr><td style="padding:28px">
+      <p style="margin:0 0 16px;color:#2349b4;font-weight:700;font-size:19px">HR ДНК</p>
+      <h1 style="margin:0 0 12px;font-size:24px;line-height:1.28">Подтвердите почту в HR ДНК</h1>
+      <p style="margin:0 0 16px;font-size:16px;line-height:1.55">Введите этот код на странице подтверждения почты, чтобы завершить регистрацию.</p>
+      <p style="margin:0 0 20px;background:#edf2ff;border-radius:12px;padding:14px;color:#1b3d9b;font:bold 29px monospace;letter-spacing:4px;text-align:center">{{ .Token }}</p>
+      <p style="margin:0 0 20px"><a href="{{ .SiteURL }}/auth/confirm" style="display:inline-block;background:#2349b4;color:#fff;padding:12px 16px;border-radius:9px;font-weight:700;text-decoration:none">Подтвердить почту</a></p>
+      <p style="margin:0;color:#465675;font-size:14px;line-height:1.5">Код одноразовый. Никому его не сообщайте. Если вы не запрашивали это действие, проигнорируйте письмо.</p>
+    </td></tr></table>
+  </td></tr></table>
+</body></html>

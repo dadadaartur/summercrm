@@ -6,7 +6,8 @@ import sharp from 'sharp'
 import { requireAccount } from '../../lib/account'
 import { authClient, clearSessionCookies } from '../../lib/supabase/server'
 import { documents } from '../../lib/documents.mjs'
-import { field, profileFields, strongPassword } from '../../lib/forms.mjs'
+import { emailCode, emailField, field, pilotMailRecipients, profileFields, strongPassword } from '../../lib/forms.mjs'
+import { authConfig } from '../../lib/supabase/config.mjs'
 
 export async function acceptDocuments(_, form) {
   const { client } = await requireAccount({ onboarding: true, readOnly: false })
@@ -64,6 +65,38 @@ export async function signOut() {
     if (client) failed = !!(await client.auth.signOut({ scope: 'local' })).error
   } finally { await clearSessionCookies() }
   redirect(failed ? '/auth/sign-in?notice=session' : '/')
+}
+
+export async function requestEmailChange(_, form) {
+  const { client, user } = await requireAccount({ readOnly: false })
+  const email = emailField(form)
+  const allowed = pilotMailRecipients()
+  if (!email || email === user.email || (!authConfig()?.local && (!allowed.has(user.email) || !allowed.has(email)))) {
+    return { error: 'Укажите другой разрешённый тестовый адрес.' }
+  }
+  const { error } = await client.auth.updateUser({ email })
+  if (error) return { error: 'Не удалось отправить коды для смены почты. Проверьте адрес и повторите позже.' }
+  revalidatePath('/account/settings')
+  return { message: 'Запрошены два кода. Проверьте текущий и новый почтовые ящики.' }
+}
+
+export async function confirmEmailChange(_, form) {
+  const { client, user } = await requireAccount({ readOnly: false })
+  const target = field(form, 'mailbox')
+  const token = emailCode(form)
+  const email = target === 'current' ? user.email : target === 'new' ? user.new_email : null
+  if (!user.new_email || !email || !token) return { error: 'Выберите ящик и введите код из письма.' }
+
+  const { data, error } = await client.auth.verifyOtp({ email, token, type: 'email_change' })
+  if (error) return { error: 'Код не подошёл или истёк. Проверьте, для какого адреса он выдан.' }
+  if (data.user && data.user.id !== user.id) {
+    await client.auth.signOut({ scope: 'local' })
+    await clearSessionCookies()
+    redirect('/auth/sign-in')
+  }
+  revalidatePath('/account/settings')
+  if (data.user?.email === user.new_email) redirect('/account/settings?notice=email-updated')
+  return { message: 'Код принят. Подтвердите второй адрес, чтобы завершить смену.' }
 }
 
 export async function changePassword(_, form) {

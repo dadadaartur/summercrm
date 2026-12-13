@@ -5,7 +5,9 @@ import { documents } from '../../../lib/documents.mjs'
 import ActionForm from '../../../components/action-form'
 import StableField from '../../../components/stable-field'
 import ProfileAvatar from '../../../components/profile-avatar'
-import { acceptDocuments, changePassword, saveProfile, signOut } from '../actions'
+import { acceptDocuments, changePassword, confirmEmailChange, requestEmailChange, saveProfile, signOut } from '../actions'
+import { pilotMailRecipients } from '../../../lib/forms.mjs'
+import { authConfig } from '../../../lib/supabase/config.mjs'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,13 +56,30 @@ function Profile({ profile }) {
   </div>
 }
 
-function AccountSettings({ user }) {
+function AccountSettings({ user, notice }) {
+  const canChangeEmail = authConfig()?.local || pilotMailRecipients().has(user.email)
   return <section className="panel">
     <h2>Учётная запись</h2>
     <dl className="list">
       <div><dt>Электронная почта</dt><dd>{user.email}</dd></div>
       <div><dt>Статус почты</dt><dd><span className="status">Подтверждена</span></dd></div>
     </dl>
+    {notice === 'email-updated' && <p className="feedback success" role="status">Адрес электронной почты обновлён.</p>}
+    {canChangeEmail && <>
+      <h2>Изменить электронную почту</h2>
+      <p className="muted">Подтвердите код с текущего и нового адресов. До этого для входа используется текущий адрес.</p>
+      <ActionForm action={requestEmailChange} label="Запросить коды">
+        <label>Новая электронная почта<StableField name="email" type="email" autoComplete="email" maxLength={254} required /></label>
+      </ActionForm>
+      {user.new_email && <ActionForm key={user.new_email} action={confirmEmailChange} label="Подтвердить код">
+        <fieldset>
+          <legend>Куда пришёл код</legend>
+          <label className="check"><input type="radio" name="mailbox" value="current" required />Текущий адрес</label>
+          <label className="check"><input type="radio" name="mailbox" value="new" required />Новый адрес</label>
+        </fieldset>
+        <label>Код из письма<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" maxLength={8} required /></label>
+      </ActionForm>}
+    </>}
     <Link href="/account/security">Изменить пароль</Link>
   </section>
 }
@@ -97,7 +116,7 @@ function Privacy({ acceptances }) {
   </section>
 }
 
-export default async function AccountPage({ params }) {
+export default async function AccountPage({ params, searchParams }) {
   const { parts = [] } = await params
   const section = parts[0] || 'profile'
   if (parts.length > 1 || (section !== 'agreements' && !Object.hasOwn(sections, section))) notFound()
@@ -122,7 +141,7 @@ export default async function AccountPage({ params }) {
       <div className="account-main">
         <h2 className="section-title">{sections[section].label}</h2>
         {section === 'profile' && <Profile profile={profile} />}
-        {section === 'settings' && <AccountSettings user={user} />}
+        {section === 'settings' && <AccountSettings user={user} notice={(await searchParams).notice} />}
         {section === 'security' && <Security />}
         {section === 'privacy' && <Privacy acceptances={acceptances} />}
       </div>

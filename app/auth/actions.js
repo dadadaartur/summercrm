@@ -10,7 +10,7 @@ const captcha = form => field(form, 'cf-turnstile-response') || undefined
 function deliveryProblem(error) {
   if (!error) return null
   if (error.code === 'email_address_not_authorized' || error.code === 'email_address_invalid' ||
-      error.code === 'email_provider_disabled' || error.status >= 500) {
+      error.code === 'email_provider_disabled' || error.status === 403 || error.status >= 500) {
     return { error: 'Почтовый сервис не принимает тестовый адрес. Для доставки нужен настроенный тестовый SMTP.' }
   }
   if (error.status === 429) return { error: 'Достигнут лимит запросов. Повторите позже.' }

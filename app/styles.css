@@ -45,12 +45,14 @@ input, textarea { min-width: 0; }
 .form-shell { width: min(100%, 590px); padding-top: .75rem; padding-bottom: 2rem; }
 .form { display: grid; align-items: start; gap: .85rem; margin-top: .8rem; }
 .form label { display: grid; align-content: start; gap: .32rem; min-width: 0; font-weight: 600; }
-.form input:not([type="checkbox"]), .form textarea { color: var(--ink); background: #fcfdff; width: 100%; border: 1px solid #bbc8df; border-radius: .5rem; min-height: 42px; padding: .45rem .6rem; }
+.form input:not([type="checkbox"]):not([type="radio"]), .form textarea { color: var(--ink); background: #fcfdff; width: 100%; border: 1px solid #bbc8df; border-radius: .5rem; min-height: 42px; padding: .45rem .6rem; }
 .form textarea { resize: vertical; }
 .form small, .muted { color: var(--muted); font-weight: 400; }
 .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .agreement { padding: .65rem; border: 1px solid var(--line); border-radius: .6rem; }
 .agreement details { margin: 0 0 .5rem; }
+.form fieldset { margin: 0; padding: .5rem .65rem; border: 1px solid var(--line); border-radius: .6rem; }
+.form fieldset .check + .check { margin-top: .35rem; }
 .form .check { display: flex; align-items: start; gap: .5rem; font-size: .88rem; }
 .check input { flex: 0 0 auto; margin: .25em 0; accent-color: var(--blue); }
 .feedback { margin: 0; padding: .55rem .65rem; border-radius: .45rem; }
