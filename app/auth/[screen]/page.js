@@ -21,9 +21,9 @@ const screens = {
     description: 'Введите почту, код из письма и новый пароль.' },
 }
 
-function EmailInput() {
-  return <label>Электронная почта
-    <StableField name="email" type="email" autoComplete="email" maxLength={254} required />
+function EmailInput({ login = false }) {
+  return <label>{login ? 'Логин (электронная почта)' : 'Электронная почта'}
+    <StableField name="email" type="email" autoComplete={login ? 'username' : 'email'} maxLength={254} required />
   </label>
 }
 
@@ -40,7 +40,8 @@ export default async function AuthPage({ params, searchParams }) {
   if (!Object.hasOwn(screens, screen)) notFound()
   const page = screens[screen]
   const config = authConfig()
-  if (!pilotAllowed(config, await cookies())) return <main className="shell form-shell"><section className="panel">
+  const hasPilotCode = pilotAllowed(config, await cookies())
+  if (!hasPilotCode && !(screen === 'sign-in' && config?.demoUserId)) return <main className="shell form-shell"><section className="panel">
     <h1>Тестовый доступ</h1><p>Для входа в пилот нужен код доступа.</p>
     <Link href={config ? '/pilot' : '/'}>{config ? 'Ввести код доступа' : 'На главную'}</Link>
   </section></main>
@@ -57,7 +58,7 @@ export default async function AuthPage({ params, searchParams }) {
           <label>Имя<StableField name="first_name" autoComplete="given-name" maxLength={80} required /></label>
           <label>Фамилия<StableField name="last_name" autoComplete="family-name" maxLength={80} required /></label>
         </div>}
-        <EmailInput />
+        <EmailInput login={screen === 'sign-in'} />
         {(screen === 'confirm' || screen === 'reset') && <label>Код из письма
           <input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" maxLength={8} required />
         </label>}
@@ -71,12 +72,12 @@ export default async function AuthPage({ params, searchParams }) {
           <EmailInput />
         </ActionForm>
       </details>}
-      <nav className="auth-links" aria-label="Действия с аккаунтом">
+      {hasPilotCode && <nav className="auth-links" aria-label="Действия с аккаунтом">
         {screen !== 'sign-in' && <Link href="/auth/sign-in">Войти</Link>}
         {screen !== 'sign-up' && <Link href="/auth/sign-up">Создать аккаунт</Link>}
         {(screen === 'sign-in' || screen === 'reset') && <Link href="/auth/recover">Восстановить пароль</Link>}
         {screen === 'sign-in' && <Link href="/auth/confirm">Подтвердить почту</Link>}
-      </nav>
+      </nav>}
     </section>
   </main>
 }

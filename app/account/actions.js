@@ -59,7 +59,7 @@ export async function saveAvatar(_, form) {
 }
 
 export async function signOut() {
-  const client = await authClient()
+  const client = await authClient({ allowDemo: true })
   let failed = false
   try {
     if (client) failed = !!(await client.auth.signOut({ scope: 'local' })).error

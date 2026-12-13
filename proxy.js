@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server'
 import { authConfig } from './lib/supabase/config.mjs'
 import { serverClient } from './lib/supabase/server'
-import { pilotAllowed } from './lib/pilot.mjs'
+import { signInAllowed } from './lib/pilot.mjs'
 
 export async function proxy(request) {
   const config = authConfig()
   let response = NextResponse.next({ request })
-  if (pilotAllowed(config, request.cookies)) {
+  if (signInAllowed(config, request.cookies)) {
     const client = serverClient(config, {
       getAll: () => request.cookies.getAll(),
       setAll: entries => {

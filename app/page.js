@@ -11,11 +11,11 @@ export default async function Home() {
       <div className="landing-copy">
         <h1>HR ДНК</h1>
         <p>Экосистема управления людьми, командами и профессиональным развитием.</p>
-        {enabled && <div className="actions">
-          <Link className="button" href="/auth/sign-up">Создать аккаунт</Link>
-          <Link className="button secondary" href="/auth/sign-in">Войти</Link>
+        {config && <div className="actions">
+          {enabled && <Link className="button" href="/auth/sign-up">Создать аккаунт</Link>}
+          {(enabled || config.demoUserId) && <Link className={enabled ? 'button secondary' : 'button'} href="/auth/sign-in">Войти</Link>}
+          {!enabled && <Link className="button secondary" href="/pilot">Доступ по коду</Link>}
         </div>}
-        {!enabled && config && <div className="actions"><Link className="button secondary" href="/pilot">Тестовый доступ</Link></div>}
       </div>
       <div className="landing-art" aria-hidden="true"><i /><i /><i /><i /></div>
     </section>

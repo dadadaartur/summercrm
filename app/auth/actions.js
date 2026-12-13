@@ -1,7 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { authClient, clearSessionCookies } from '../../lib/supabase/server'
+import { authClient, canUseAccount, clearSessionCookies } from '../../lib/supabase/server'
 import { emailCode, emailField, field, profileFields, strongPassword } from '../../lib/forms.mjs'
 
 const unavailable = { error: 'Регистрация и вход пока недоступны.' }
@@ -65,7 +65,7 @@ export async function resendEmail(_, form) {
 }
 
 export async function signIn(_, form) {
-  const client = await authClient()
+  const client = await authClient({ allowDemo: true })
   if (!client) return unavailable
   const email = emailField(form)
   const password = field(form, 'password')
@@ -75,8 +75,10 @@ export async function signIn(_, form) {
   const { data, error } = await client.auth.signInWithPassword({
     email, password, options: { captchaToken: captcha(form) },
   })
-  if (error || !data.session || !data.user?.email_confirmed_at) {
-    await clearSessionCookies()
+  if (error || !data.session || !await canUseAccount(data.user)) {
+    try {
+      if (data.session) await client.auth.signOut({ scope: 'local' })
+    } finally { await clearSessionCookies() }
     return { error: 'Не удалось войти. Проверьте адрес, пароль и подтверждение почты.' }
   }
   redirect('/account')

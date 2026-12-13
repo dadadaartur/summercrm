@@ -5,7 +5,7 @@ import { PGlite } from '@electric-sql/pglite'
 import { currentDocumentsAccepted, documents } from '../lib/documents.mjs'
 import { emailCode, emailField, profileFields, strongPassword } from '../lib/forms.mjs'
 import { authConfig, databaseConfig } from '../lib/supabase/config.mjs'
-import { pilotAllowed, pilotToken } from '../lib/pilot.mjs'
+import { accountAllowed, pilotAllowed, pilotToken, signInAllowed } from '../lib/pilot.mjs'
 
 const userA = '00000000-0000-4000-8000-000000000001'
 const userB = '00000000-0000-4000-8000-000000000002'
@@ -56,6 +56,28 @@ test('input handling normalizes names and email and bounds password bytes', () =
   assert.equal(strongPassword('ф'.repeat(12)), true)
   form.set('first_name', '   ')
   assert.equal(profileFields(form), null)
+})
+
+test('only the configured confirmed demo account can open the account without the pilot code', () => {
+  const env = {
+    HRDNK_AUTH_ENABLED: 'true', HRDNK_AUTH_MODE: 'fictional-test',
+    HRDNK_SUPABASE_URL: 'https://fictional.supabase.co', HRDNK_SUPABASE_PROJECT_REF: 'fictional',
+    HRDNK_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_fake',
+    HRDNK_PILOT_ACCESS_KEY: 'test-key-only-used-in-fixtures-12345', HRDNK_DEMO_USER_ID: userA,
+  }
+  const gated = authConfig(env)
+  const withoutCode = { get: () => undefined }
+  const withCode = { get: () => ({ value: pilotToken(gated, gated.pilotKey) }) }
+  const verified = { id: userA, email_confirmed_at: '2026-12-13T10:00:00Z' }
+  const other = { ...verified, id: userB }
+  assert.equal(signInAllowed(gated, withoutCode), true)
+  assert.equal(pilotAllowed(gated, withoutCode), false)
+  assert.equal(accountAllowed(gated, withoutCode, verified), true)
+  assert.equal(accountAllowed(gated, withoutCode, other), false)
+  assert.equal(accountAllowed(gated, withCode, other), true)
+  assert.equal(accountAllowed(gated, withoutCode, { ...verified, email_confirmed_at: null }), false)
+  assert.equal(accountAllowed(gated, withoutCode, { ...verified, is_anonymous: true }), false)
+  assert.equal(signInAllowed(authConfig({ ...env, HRDNK_DEMO_USER_ID: '*' }), withoutCode), false)
 })
 
 test('the account requires both current documents', () => {

@@ -35,7 +35,7 @@ values ('qa-one@pilot.example.invalid'), ('qa-two@pilot.example.invalid')
 on conflict (email) do nothing;
 ```
 
-5. Повторно развёртывает `main` в Vercel, затем включает Hook. В Supabase оставляет **Confirm email** и **Secure email change** включёнными и проверяет, что Site URL указывает на `https://hrdnk.ru`. Код доступа пилота остаётся обязательным для форм.
+5. Повторно развёртывает `main` в Vercel, затем включает Hook. В Supabase оставляет **Confirm email** и **Secure email change** включёнными и проверяет, что Site URL указывает на `https://hrdnk.ru`. Для регистрации и почтовых форм нужен код пилота.
 
 ## Приёмка доставки
 
