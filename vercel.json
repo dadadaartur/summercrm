@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "app/api/sales-lab/scheduled-tick/route.js": {
+      "maxDuration": 105,
+      "experimentalTriggers": [{"type":"schedule/v1beta"}]
+    }
+  },
+  "schedules": {
+    "hrdnk-sales-pilot-v1": {
+      "schedule": "*/15 5-15 * * *",
+      "timezone": "UTC",
+      "function": "api/sales-lab/scheduled-tick"
+    }
+  }
+}
