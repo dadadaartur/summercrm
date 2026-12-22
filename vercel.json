@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/hrdnk-sales-pilot.js": {
+    "api/hrdnk-sales-pilot.mjs": {
       "maxDuration": 45,
       "experimentalTriggers": [{ "type": "schedule/v1beta" }]
     }

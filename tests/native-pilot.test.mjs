@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {runNativePilot,pilotName,expression} from '../lib/sales-lab/native-pilot.mjs'
-import {POST} from '../api/hrdnk-sales-pilot.js'
+import {POST} from '../api/hrdnk-sales-pilot.mjs'
 const fixed=Date.parse('2026-12-22T09:00:00Z'), quarter=900000, day=86400000,iso=ms=>new Date(ms).toISOString()
 function setup(){
  const env={HRDNK_SALES_PILOT_FROM:iso(fixed-quarter),HRDNK_SALES_PILOT_UNTIL:iso(fixed-quarter+day),HRDNK_SUPABASE_PROJECT_REF:'qmugcyhfjwmlrvyxvkrj',HRDNK_SUPABASE_URL:'https://qmugcyhfjwmlrvyxvkrj.supabase.co',VERCEL_ENV:'production',ENABLE_SALES_LAB:'true'}
@@ -17,7 +17,7 @@ test('Native production pilot rejects missing, stale, future & over-budget windo
  for(const off of [1,-1,quarter,-quarter*3]){const f=setup();f.meta.scheduledAt=new Date(fixed+off);assert.equal((await runNativePilot(f.meta,f.ctx)).state,'outside_slot');assert.equal(f.calls,0)}
 })
 test('Only the private static route on configured synthetic production is permitted',async()=>{
- const config=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url)));assert.deepEqual(config.functions['api/hrdnk-sales-pilot.js'].experimentalTriggers,[{type:'schedule/v1beta'}]);assert.deepEqual(Object.keys(config.schedules),[pilotName]);assert(!('path' in config.schedules[pilotName]));assert.equal(config.schedules[pilotName].schedule,expression);assert.equal(config.schedules[pilotName].jitter,15)
+ const config=JSON.parse(await readFile(new URL('../vercel.json',import.meta.url)));assert.deepEqual(config.functions['api/hrdnk-sales-pilot.mjs'].experimentalTriggers,[{type:'schedule/v1beta'}]);assert.deepEqual(Object.keys(config.schedules),[pilotName]);assert(!('path' in config.schedules[pilotName]));assert.equal(config.schedules[pilotName].schedule,expression);assert.equal(config.schedules[pilotName].jitter,15)
  assert.equal((await POST(new Request('https://example.invalid',{method:'POST'}))).status,400)
  for(const [key,val] of [['VERCEL_ENV','preview'],['ENABLE_SALES_LAB','false'],['HRDNK_SUPABASE_PROJECT_REF','wrong'],['HRDNK_SUPABASE_URL','https://unrelated.invalid']]){const f=setup();f.env[key]=val;await assert.rejects(runNativePilot(f.meta,f.ctx),/configuration/);assert.equal(f.calls,0)}
  for(const k of ['source','namespace','name','expression','scheduleId','executionId']){const f=setup();f.meta[k]='';await assert.rejects(runNativePilot(f.meta,f.ctx),/metadata/);assert.equal(f.calls,0)}
