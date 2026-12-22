@@ -1,0 +1,17 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/hrdnk-sales-pilot.js": {
+      "maxDuration": 45,
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "hrdnk-sales-pilot-15m": {
+      "schedule": "*/15 * * * *",
+      "timezone": "Europe/Moscow",
+      "jitter": 15,
+      "function": "api/hrdnk-sales-pilot"
+    }
+  }
+}
